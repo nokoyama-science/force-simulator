@@ -1,0 +1,1660 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>中学物理：力の合力と分力 シミュレーター（オフライン対応版）</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: "BIZ UDPGothic", "Yu Gothic UI", "Meiryo", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.5;
+      -webkit-tap-highlight-color: transparent;
+    }
+    button, input {
+      font-family: inherit;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    input[type="range"] {
+      accent-color: #2563eb;
+      cursor: pointer;
+      width: 100%;
+    }
+    input[type="checkbox"] {
+      accent-color: #2563eb;
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    /* Header */
+    .app-header {
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .header-inner {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      background: #2563eb;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 14px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+      flex-shrink: 0;
+    }
+    .brand-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.25;
+    }
+    .brand-sub {
+      margin: 0;
+      font-size: 12px;
+      color: #64748b;
+    }
+
+    /* Tabs */
+    .tab-nav {
+      display: flex;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 12px;
+      gap: 4px;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #475569;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover {
+      color: #0f172a;
+    }
+    .tab-btn.active {
+      background-color: #1e293b;
+      color: #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+    }
+
+    /* Main Layout */
+    .main-grid {
+      flex: 1;
+      max-width: 1280px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (min-width: 1024px) {
+      .main-grid {
+        grid-template-columns: 8fr 4fr;
+      }
+    }
+
+    /* Cards */
+    .card {
+      background: #ffffff;
+      border-radius: 16px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+      overflow: hidden;
+    }
+    .card-pad {
+      padding: 16px;
+    }
+
+    /* Canvas Panel */
+    .canvas-toolbar {
+      padding: 10px 16px;
+      border-bottom: 1px solid #f1f5f9;
+      background: #f8fafc;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .hint-text {
+      font-size: 12px;
+      font-weight: 500;
+      color: #475569;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .dot-blue { background: #3b82f6; }
+    .dot-emerald { background: #10b981; }
+    .dot-amber { background: #f59e0b; }
+
+    .toolbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+    }
+    .chk-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      user-select: none;
+      color: #334155;
+      font-weight: 500;
+    }
+    .btn-reset {
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .btn-reset:hover {
+      background: #f1f5f9;
+    }
+
+    #canvas-container {
+      position: relative;
+      width: 100%;
+      height: 380px;
+      background: #ffffff;
+    }
+    @media (min-width: 640px) {
+      #canvas-container { height: 460px; }
+    }
+    @media (min-width: 1024px) {
+      #canvas-container { height: 520px; }
+    }
+
+    .insight-bar {
+      padding: 12px 16px;
+      background: #f8fafc;
+      border-top: 1px solid #f1f5f9;
+      font-size: 13px;
+      color: #334155;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .insight-badge {
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #d1fae5;
+      color: #065f46;
+      font-weight: 700;
+      font-size: 11px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .insight-bar p {
+      margin: 0;
+      line-height: 1.6;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .section-kicker {
+      margin: 0 0 10px 0;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: #94a3b8;
+    }
+    .readout-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .ro-box {
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      background: #f8fafc;
+    }
+    .ro-span2 {
+      grid-column: span 2;
+    }
+    .ro-emerald { background: #ecfdf5; border-color: #a7f3d0; }
+    .ro-red { background: #fef2f2; border-color: #fecaca; }
+    .ro-blue { background: #eff6ff; border-color: #bfdbfe; }
+    .ro-purple { background: #f5f3ff; border-color: #ddd6fe; }
+
+    .ro-label { font-size: 11px; font-weight: 700; color: #64748b; }
+    .ro-emerald .ro-label { color: #047857; }
+    .ro-red .ro-label { color: #b91c1c; }
+    .ro-blue .ro-label { color: #1d4ed8; }
+    .ro-purple .ro-label { color: #6d28d9; }
+
+    .ro-val { font-size: 17px; font-weight: 700; color: #0f172a; margin-top: 2px; }
+    .ro-emerald .ro-val { font-size: 20px; color: #064e3b; }
+    .ro-red .ro-val { color: #7f1d1d; }
+    .ro-blue .ro-val { color: #1e3a8a; }
+    .ro-purple .ro-val { color: #4c1d95; }
+    .ro-sub { font-size: 12px; font-weight: 600; color: #047857; }
+
+    /* Control Groups */
+    .ctrl-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .ctrl-panel.hidden {
+      display: none;
+    }
+    .ctrl-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .ctrl-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      color: #1e293b;
+    }
+    .force-box {
+      padding: 12px;
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .box-red { background: #fef2f2; border: 1px solid #fee2e2; }
+    .box-blue { background: #eff6ff; border: 1px solid #dbeafe; }
+    .box-emerald { background: #ecfdf5; border: 1px solid #d1fae5; }
+    .box-slate { background: #f8fafc; border: 1px solid #e2e8f0; }
+    .box-amber { background: #fffbeb; border: 1px solid #fde68a; }
+
+    .force-row-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .text-red { color: #b91c1c; }
+    .text-blue { color: #1d4ed8; }
+    .text-emerald { color: #065f46; }
+    .text-amber { color: #78350f; }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .slider-lbl {
+      font-size: 11px;
+      color: #64748b;
+      width: 42px;
+      flex-shrink: 0;
+    }
+    .range-ends {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: #94a3b8;
+      margin-top: 2px;
+    }
+
+    .preset-title {
+      margin: 0 0 8px 0;
+      font-size: 12px;
+      font-weight: 700;
+      color: #475569;
+    }
+    .preset-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+    .preset-grid-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+    }
+    .preset-grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+    }
+    .preset-btn, .dpreset-btn, .spreset-btn {
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      border-radius: 8px;
+      background: #f1f5f9;
+      color: #334155;
+      text-align: left;
+    }
+    .preset-btn:hover, .dpreset-btn:hover, .spreset-btn:hover {
+      background: #e2e8f0;
+    }
+    .preset-span2 {
+      grid-column: span 2;
+      text-align: center;
+    }
+    .spreset-btn {
+      text-align: center;
+    }
+
+    .step-btn {
+      padding: 5px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 6px;
+      background: #ffffff;
+      border: 1px solid #fde68a;
+      color: #78350f;
+    }
+    .step-btn:hover {
+      background: #fef3c7;
+    }
+    .step-btn.step-active {
+      background: #d97706;
+      border-color: #d97706;
+      color: #ffffff;
+    }
+
+    .action-row {
+      display: flex;
+      gap: 8px;
+    }
+    .btn-primary {
+      flex: 1;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .btn-primary:hover {
+      background: #1d4ed8;
+    }
+    .btn-secondary {
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: #f1f5f9;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .btn-secondary:hover {
+      background: #e2e8f0;
+    }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-badge">N</div>
+        <div>
+          <h1 class="brand-title">力の合力と分力 シミュレーター</h1>
+          <p class="brand-sub">矢印をドラッグして力の大きさや向きを実験しよう（1目盛り = 1 N）</p>
+        </div>
+      </div>
+
+      <!-- Mode Tabs -->
+      <nav class="tab-nav" aria-label="実験モード">
+        <button id="tab-combine" class="tab-btn active">① 力の合成（合力）</button>
+        <button id="tab-decompose" class="tab-btn">② 力の分解（分力）</button>
+        <button id="tab-slope" class="tab-btn">③ 斜面上の重力</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="main-grid">
+    <!-- Canvas Area -->
+    <section class="card">
+      <div class="canvas-toolbar">
+        <div id="canvas-hint" class="hint-text">
+          <span class="dot dot-blue"></span>
+          <span>赤い矢印（力1）と青い矢印（力2）の先端をドラッグできます</span>
+        </div>
+        <div class="toolbar-actions">
+          <label class="chk-label">
+            <input id="toggle-grid" type="checkbox" checked />
+            方眼を表示
+          </label>
+          <label class="chk-label">
+            <input id="toggle-snap" type="checkbox" checked />
+            0.5N刻み
+          </label>
+          <button id="btn-reset" class="btn-reset">リセット</button>
+        </div>
+      </div>
+
+      <div id="canvas-container">
+        <canvas id="sim-canvas"></canvas>
+      </div>
+
+      <div id="insight-bar" class="insight-bar">
+        <span class="insight-badge">ポイント</span>
+        <p id="insight-text"></p>
+      </div>
+    </section>
+
+    <!-- Control & Readout Panel -->
+    <aside class="sidebar">
+      <div class="card card-pad">
+        <h2 class="section-kicker">測定結果</h2>
+        <div id="readout-grid" class="readout-grid"></div>
+      </div>
+
+      <div class="card card-pad">
+        <!-- Mode 1 Controls: Combine -->
+        <div id="controls-combine" class="ctrl-panel">
+          <div class="ctrl-header">
+            <h2 class="ctrl-title">2つの力を調整</h2>
+            <label class="chk-label" style="font-size:12px;">
+              <input id="chk-parallelogram-1" type="checkbox" checked />
+              平行四辺形の補助線
+            </label>
+          </div>
+
+          <div class="force-box box-red">
+            <div class="force-row-top text-red">
+              <span style="display:flex;align-items:center;gap:6px;">
+                <span class="dot" style="background:#ef4444;width:10px;height:10px;"></span>力1（F₁）
+              </span>
+              <span id="val-f1"></span>
+            </div>
+            <div class="slider-row">
+              <span class="slider-lbl">大きさ</span>
+              <input id="slider-f1-mag" type="range" min="1" max="8" step="0.5" value="4" />
+            </div>
+            <div class="slider-row">
+              <span class="slider-lbl">向き</span>
+              <input id="slider-f1-ang" type="range" min="-180" max="180" step="5" value="0" />
+            </div>
+          </div>
+
+          <div class="force-box box-blue">
+            <div class="force-row-top text-blue">
+              <span style="display:flex;align-items:center;gap:6px;">
+                <span class="dot" style="background:#3b82f6;width:10px;height:10px;"></span>力2（F₂）
+              </span>
+              <span id="val-f2"></span>
+            </div>
+            <div class="slider-row">
+              <span class="slider-lbl">大きさ</span>
+              <input id="slider-f2-mag" type="range" min="1" max="8" step="0.5" value="3" />
+            </div>
+            <div class="slider-row">
+              <span class="slider-lbl">向き</span>
+              <input id="slider-f2-ang" type="range" min="-180" max="180" step="5" value="90" />
+            </div>
+          </div>
+
+          <div>
+            <p class="preset-title">実験プリセット</p>
+            <div class="preset-grid-2">
+              <button data-preset="same" class="preset-btn">一直線・同じ向き (0°)</button>
+              <button data-preset="opposite" class="preset-btn">一直線・反対向き (180°)</button>
+              <button data-preset="right" class="preset-btn">直角 3Nと4N (90°)</button>
+              <button data-preset="eq120" class="preset-btn">同じ力で120°</button>
+              <button data-preset="balance" class="preset-btn preset-span2">2力のつり合い（合力 = 0 N）</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mode 2 Controls: Decompose -->
+        <div id="controls-decompose" class="ctrl-panel hidden">
+          <div class="ctrl-header">
+            <h2 class="ctrl-title">もとの力と2方向を調整</h2>
+            <label class="chk-label" style="font-size:12px;">
+              <input id="chk-parallelogram-2" type="checkbox" checked />
+              作図の補助線
+            </label>
+          </div>
+
+          <div class="force-box box-emerald">
+            <div class="force-row-top text-emerald">
+              <span style="display:flex;align-items:center;gap:6px;">
+                <span class="dot" style="background:#059669;width:10px;height:10px;"></span>もとの力（F）
+              </span>
+              <span id="val-fd"></span>
+            </div>
+            <div class="slider-row">
+              <span class="slider-lbl">大きさ</span>
+              <input id="slider-fd-mag" type="range" min="1" max="8" step="0.5" value="5" />
+            </div>
+            <div class="slider-row">
+              <span class="slider-lbl">向き</span>
+              <input id="slider-fd-ang" type="range" min="-180" max="180" step="5" value="90" />
+            </div>
+          </div>
+
+          <div class="force-box box-slate">
+            <div class="force-row-top">
+              <span class="text-red">方向a（分力 Fₐ）</span>
+              <span id="val-ang-a" style="color:#334155;"></span>
+            </div>
+            <input id="slider-ang-a" type="range" min="-180" max="180" step="5" value="60" />
+
+            <div class="force-row-top" style="margin-top:4px;">
+              <span class="text-blue">方向b（分力 F_b）</span>
+              <span id="val-ang-b" style="color:#334155;"></span>
+            </div>
+            <input id="slider-ang-b" type="range" min="-180" max="180" step="5" value="120" />
+          </div>
+
+          <div class="force-box box-amber">
+            <div class="force-row-top">
+              <span class="text-amber">作図のしかたステップ</span>
+              <span id="step-label" style="font-size:11px;color:#b45309;">すべて表示</span>
+            </div>
+            <div class="preset-grid-4">
+              <button data-step="1" class="step-btn">1. 方向</button>
+              <button data-step="2" class="step-btn">2. 平行線</button>
+              <button data-step="3" class="step-btn">3. 交点</button>
+              <button data-step="4" class="step-btn step-active">すべて</button>
+            </div>
+          </div>
+
+          <div>
+            <p class="preset-title">実験プリセット</p>
+            <div class="preset-grid-2">
+              <button data-dpreset="ortho" class="dpreset-btn">直交する2方向 (90°)</button>
+              <button data-dpreset="narrow" class="dpreset-btn">狭い角度の2本 (40°)</button>
+              <button data-dpreset="wide120" class="dpreset-btn">広い角度 (120°)</button>
+              <button data-dpreset="wide150" class="dpreset-btn">とても広い角度 (150°)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mode 3 Controls: Slope -->
+        <div id="controls-slope" class="ctrl-panel hidden">
+          <h2 class="ctrl-title">斜面と重力を調整</h2>
+
+          <div class="force-box box-slate">
+            <div>
+              <div class="force-row-top" style="margin-bottom:4px;">
+                <span style="color:#334155;">斜面の角度（θ）</span>
+                <span id="val-slope-ang" class="text-blue"></span>
+              </div>
+              <input id="slider-slope-ang" type="range" min="5" max="60" step="1" value="30" />
+              <div class="range-ends">
+                <span>5°（ゆるやか）</span>
+                <span>30°</span>
+                <span>60°（急）</span>
+              </div>
+            </div>
+
+            <div style="margin-top:4px;">
+              <div class="force-row-top" style="margin-bottom:4px;">
+                <span style="color:#334155;">台車にはたらく重力（W）</span>
+                <span id="val-slope-w" class="text-emerald"></span>
+              </div>
+              <input id="slider-slope-w" type="range" min="2" max="10" step="0.5" value="6" />
+            </div>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <label class="chk-label" style="font-size:12px;">
+              <input id="chk-normal" type="checkbox" checked />
+              垂直抗力（斜面が台車を押し返す力）を表示
+            </label>
+            <label class="chk-label" style="font-size:12px;">
+              <input id="chk-spring" type="checkbox" checked />
+              ばねばかりで支える力を表示
+            </label>
+          </div>
+
+          <div class="action-row">
+            <button id="btn-release-cart" class="btn-primary">▶ ばねばかりを離して動かす</button>
+            <button id="btn-reset-cart" class="btn-secondary">元に戻す</button>
+          </div>
+
+          <div class="preset-grid-3">
+            <button data-spreset="15" class="spreset-btn">15°</button>
+            <button data-spreset="30" class="spreset-btn">30°（定番）</button>
+            <button data-spreset="45" class="spreset-btn">45°</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById('sim-canvas');
+      const ctx = canvas.getContext('2d');
+      const container = document.getElementById('canvas-container');
+
+      const state = {
+        mode: 'combine',
+        showGrid: true,
+        snap: true,
+        f1: { mag: 4.0, ang: 0 },
+        f2: { mag: 3.0, ang: 90 },
+        showPara1: true,
+        fd: { mag: 5.0, ang: 90 },
+        angA: 60,
+        angB: 120,
+        showPara2: true,
+        decompStep: 4,
+        slopeAngle: 30,
+        weight: 6.0,
+        showNormal: true,
+        showSpring: true,
+        cartAnimating: false,
+        cartPos: 0,
+        cartVel: 0,
+        dragging: null,
+        hovering: null,
+        width: 800,
+        height: 500,
+        dpr: 1,
+        scale: 34
+      };
+
+      let animFrameId = null;
+      let lastTime = 0;
+
+      const tabCombine = document.getElementById('tab-combine');
+      const tabDecompose = document.getElementById('tab-decompose');
+      const tabSlope = document.getElementById('tab-slope');
+
+      const controlsCombine = document.getElementById('controls-combine');
+      const controlsDecompose = document.getElementById('controls-decompose');
+      const controlsSlope = document.getElementById('controls-slope');
+
+      const toggleGrid = document.getElementById('toggle-grid');
+      const toggleSnap = document.getElementById('toggle-snap');
+      const btnReset = document.getElementById('btn-reset');
+      const canvasHint = document.getElementById('canvas-hint');
+      const readoutGrid = document.getElementById('readout-grid');
+      const insightText = document.getElementById('insight-text');
+
+      const sliderF1Mag = document.getElementById('slider-f1-mag');
+      const sliderF1Ang = document.getElementById('slider-f1-ang');
+      const sliderF2Mag = document.getElementById('slider-f2-mag');
+      const sliderF2Ang = document.getElementById('slider-f2-ang');
+      const chkPara1 = document.getElementById('chk-parallelogram-1');
+      const valF1 = document.getElementById('val-f1');
+      const valF2 = document.getElementById('val-f2');
+
+      const sliderFdMag = document.getElementById('slider-fd-mag');
+      const sliderFdAng = document.getElementById('slider-fd-ang');
+      const sliderAngA = document.getElementById('slider-ang-a');
+      const sliderAngB = document.getElementById('slider-ang-b');
+      const chkPara2 = document.getElementById('chk-parallelogram-2');
+      const valFd = document.getElementById('val-fd');
+      const valAngA = document.getElementById('val-ang-a');
+      const valAngB = document.getElementById('val-ang-b');
+      const stepLabel = document.getElementById('step-label');
+
+      const sliderSlopeAng = document.getElementById('slider-slope-ang');
+      const sliderSlopeW = document.getElementById('slider-slope-w');
+      const chkNormal = document.getElementById('chk-normal');
+      const chkSpring = document.getElementById('chk-spring');
+      const valSlopeAng = document.getElementById('val-slope-ang');
+      const valSlopeW = document.getElementById('val-slope-w');
+      const btnReleaseCart = document.getElementById('btn-release-cart');
+      const btnResetCart = document.getElementById('btn-reset-cart');
+
+      function deg2rad(deg) { return (deg * Math.PI) / 180; }
+      function rad2deg(rad) { return (rad * 180) / Math.PI; }
+
+      function normalizeDeg(deg) {
+        let d = ((deg + 180) % 360 + 360) % 360 - 180;
+        if (d === -180) d = 180;
+        return Math.round(d);
+      }
+
+      function angleDiff(a, b) {
+        let d = Math.abs(a - b) % 360;
+        return d > 180 ? 360 - d : d;
+      }
+
+      function vecFromPolar(mag, angDeg) {
+        const r = deg2rad(angDeg);
+        return { x: mag * Math.cos(r), y: mag * Math.sin(r) };
+      }
+
+      function getOrigin() {
+        if (state.mode === 'combine') return { x: state.width * 0.45, y: state.height * 0.56 };
+        if (state.mode === 'decompose') return { x: state.width * 0.5, y: state.height * 0.65 };
+        return { x: state.width * 0.5, y: state.height * 0.5 };
+      }
+
+      function toCanvas(origin, vx, vy) {
+        return { x: origin.x + vx * state.scale, y: origin.y - vy * state.scale };
+      }
+
+      function toMath(origin, px, py) {
+        return { x: (px - origin.x) / state.scale, y: (origin.y - py) / state.scale };
+      }
+
+      function computeDecomposition() {
+        const F = vecFromPolar(state.fd.mag, state.fd.ang);
+        const radA = deg2rad(state.angA);
+        const radB = deg2rad(state.angB);
+        const uxA = Math.cos(radA), uyA = Math.sin(radA);
+        const uxB = Math.cos(radB), uyB = Math.sin(radB);
+        const det = uxA * uyB - uyA * uxB;
+        if (Math.abs(det) < 0.03) {
+          return { valid: false, fa: 0, fb: 0, vecA: { x: 0, y: 0 }, vecB: { x: 0, y: 0 }, F };
+        }
+        const fa = (F.x * uyB - F.y * uxB) / det;
+        const fb = (uxA * F.y - uyA * F.x) / det;
+        return {
+          valid: true,
+          fa,
+          fb,
+          vecA: { x: fa * uxA, y: fa * uyA },
+          vecB: { x: fb * uxB, y: fb * uyB },
+          F
+        };
+      }
+
+      function resizeCanvas() {
+        const rect = container.getBoundingClientRect();
+        state.dpr = window.devicePixelRatio || 1;
+        state.width = Math.max(300, rect.width);
+        state.height = Math.max(320, rect.height);
+        canvas.width = Math.round(state.width * state.dpr);
+        canvas.height = Math.round(state.height * state.dpr);
+        const minDim = Math.min(state.width, state.height);
+        state.scale = Math.max(22, Math.min(40, minDim / 13.5));
+        draw();
+      }
+
+      function drawGrid(origin) {
+        if (!state.showGrid) return;
+        const s = state.scale;
+        ctx.save();
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = '#f1f5f9';
+        const half = s * 0.5;
+        for (let x = origin.x % half; x < state.width; x += half) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, state.height); ctx.stroke();
+        }
+        for (let y = origin.y % half; y < state.height; y += half) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(state.width, y); ctx.stroke();
+        }
+        ctx.strokeStyle = '#e2e8f0';
+        for (let x = origin.x % s; x < state.width; x += s) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, state.height); ctx.stroke();
+        }
+        for (let y = origin.y % s; y < state.height; y += s) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(state.width, y); ctx.stroke();
+        }
+
+        ctx.fillStyle = '#64748b';
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 2;
+        const bx = 18;
+        const by = state.height - 18;
+        ctx.beginPath();
+        ctx.moveTo(bx, by - 4);
+        ctx.lineTo(bx, by);
+        ctx.lineTo(bx + s, by);
+        ctx.lineTo(bx + s, by - 4);
+        ctx.stroke();
+        ctx.font = '600 11px "BIZ UDPGothic", "Meiryo", sans-serif';
+        ctx.fillText('1 N', bx + s + 6, by + 1);
+        ctx.restore();
+      }
+
+      function drawArrow(x1, y1, x2, y2, color, width, label, isDraggable, isHighlighted) {
+        const dx = x2 - x1;
+        const dy = y2 - y1;
+        const len = Math.hypot(dx, dy);
+        if (len < 3) return;
+
+        const angle = Math.atan2(dy, dx);
+        const headLen = Math.min(14, Math.max(9, len * 0.22));
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = isHighlighted ? width + 1.5 : width;
+        ctx.lineCap = 'round';
+
+        const shaftEndX = x2 - (headLen * 0.75) * Math.cos(angle);
+        const shaftEndY = y2 - (headLen * 0.75) * Math.sin(angle);
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(shaftEndX, shaftEndY);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(x2, y2);
+        ctx.lineTo(x2 - headLen * Math.cos(angle - Math.PI / 7), y2 - headLen * Math.sin(angle - Math.PI / 7));
+        ctx.lineTo(x2 - headLen * Math.cos(angle + Math.PI / 7), y2 - headLen * Math.sin(angle + Math.PI / 7));
+        ctx.closePath();
+        ctx.fill();
+
+        if (isDraggable) {
+          ctx.beginPath();
+          ctx.arc(x2, y2, isHighlighted ? 11 : 8, 0, Math.PI * 2);
+          ctx.fillStyle = isHighlighted ? 'rgba(255,255,255,0.65)' : 'rgba(255,255,255,0.35)';
+          ctx.fill();
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = color;
+          ctx.stroke();
+        }
+
+        if (label) {
+          const offset = 18;
+          const lx = x2 + offset * Math.cos(angle);
+          const ly = y2 + offset * Math.sin(angle);
+          ctx.font = '700 12px "BIZ UDPGothic", "Meiryo", sans-serif';
+          const metrics = ctx.measureText(label);
+          const padX = 5;
+          const boxW = metrics.width + padX * 2;
+          const boxH = 20;
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+          ctx.beginPath();
+          ctx.roundRect(lx - boxW / 2, ly - boxH / 2, boxW, boxH, 5);
+          ctx.fill();
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+          ctx.fillStyle = color;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, lx, ly + 0.5);
+        }
+        ctx.restore();
+      }
+
+      function drawDashedLine(x1, y1, x2, y2, color = '#94a3b8') {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([6, 5]);
+        ctx.beginPath();
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawPointO(x, y) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(x, y, 10, 0, Math.PI * 2);
+        ctx.fillStyle = '#fef3c7';
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#d97706';
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(x, y, 3.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#0f172a';
+        ctx.fill();
+
+        ctx.font = '700 12px "BIZ UDPGothic", "Meiryo", sans-serif';
+        ctx.fillStyle = '#475569';
+        ctx.fillText('作用点 O', x - 24, y + 24);
+        ctx.restore();
+      }
+
+      function drawAngleArc(origin, ang1Deg, ang2Deg, radiusPx, label) {
+        let a1 = deg2rad(-ang1Deg);
+        let a2 = deg2rad(-ang2Deg);
+        let diff = a2 - a1;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        if (Math.abs(diff) < 0.04) return;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(origin.x, origin.y, radiusPx, a1, a1 + diff, diff < 0);
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        if (label) {
+          const mid = a1 + diff / 2;
+          const tx = origin.x + (radiusPx + 15) * Math.cos(mid);
+          const ty = origin.y + (radiusPx + 15) * Math.sin(mid);
+          ctx.font = '600 11px "BIZ UDPGothic", "Meiryo", sans-serif';
+          ctx.fillStyle = '#475569';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, tx, ty);
+        }
+        ctx.restore();
+      }
+
+      function drawCombine() {
+        const origin = getOrigin();
+        drawGrid(origin);
+
+        const v1 = vecFromPolar(state.f1.mag, state.f1.ang);
+        const v2 = vecFromPolar(state.f2.mag, state.f2.ang);
+        const vr = { x: v1.x + v2.x, y: v1.y + v2.y };
+        const magR = Math.hypot(vr.x, vr.y);
+
+        const p1 = toCanvas(origin, v1.x, v1.y);
+        const p2 = toCanvas(origin, v2.x, v2.y);
+        const pr = toCanvas(origin, vr.x, vr.y);
+
+        const diffAng = angleDiff(state.f1.ang, state.f2.ang);
+        if (diffAng > 2 && diffAng < 179) {
+          drawAngleArc(origin, state.f1.ang, state.f2.ang, 34, `${Math.round(diffAng)}°`);
+        }
+
+        if (state.showPara1 && magR > 0.05 && diffAng > 1 && diffAng < 179) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(origin.x, origin.y);
+          ctx.lineTo(p1.x, p1.y);
+          ctx.lineTo(pr.x, pr.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.closePath();
+          ctx.fillStyle = 'rgba(16, 185, 129, 0.07)';
+          ctx.fill();
+          ctx.restore();
+
+          drawDashedLine(p1.x, p1.y, pr.x, pr.y, '#94a3b8');
+          drawDashedLine(p2.x, p2.y, pr.x, pr.y, '#94a3b8');
+        }
+
+        if (magR >= 0.08) {
+          drawArrow(origin.x, origin.y, pr.x, pr.y, '#059669', 4.5, `合力 ${magR.toFixed(1)} N`, false, false);
+        } else {
+          ctx.save();
+          ctx.font = '700 13px "BIZ UDPGothic", "Meiryo", sans-serif';
+          ctx.fillStyle = '#059669';
+          ctx.textAlign = 'center';
+          ctx.fillText('合力 = 0 N（つり合い）', origin.x, origin.y - 28);
+          ctx.restore();
+        }
+
+        drawArrow(origin.x, origin.y, p1.x, p1.y, '#ef4444', 3.5, `力1 (${state.f1.mag.toFixed(1)} N)`, true, state.dragging === 'f1' || state.hovering === 'f1');
+        drawArrow(origin.x, origin.y, p2.x, p2.y, '#2563eb', 3.5, `力2 (${state.f2.mag.toFixed(1)} N)`, true, state.dragging === 'f2' || state.hovering === 'f2');
+        drawPointO(origin.x, origin.y);
+      }
+
+      function drawDecompose() {
+        const origin = getOrigin();
+        drawGrid(origin);
+
+        const res = computeDecomposition();
+        const pf = toCanvas(origin, res.F.x, res.F.y);
+
+        const lineLen = Math.max(state.width, state.height);
+        const radA = deg2rad(state.angA);
+        const radB = deg2rad(state.angB);
+
+        function drawAxisLine(rad, color, label, handleId) {
+          const ux = Math.cos(rad), uy = -Math.sin(rad);
+          ctx.save();
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(origin.x - ux * lineLen, origin.y - uy * lineLen);
+          ctx.lineTo(origin.x + ux * lineLen, origin.y + uy * lineLen);
+          ctx.stroke();
+          ctx.restore();
+
+          const hx = origin.x + ux * (6.2 * state.scale);
+          const hy = origin.y + uy * (6.2 * state.scale);
+          const isHl = state.dragging === handleId || state.hovering === handleId;
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(hx, hy, isHl ? 11 : 8, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.lineWidth = 2.5;
+          ctx.strokeStyle = color;
+          ctx.stroke();
+
+          ctx.font = '700 11px "BIZ UDPGothic", "Meiryo", sans-serif';
+          ctx.fillStyle = color;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, hx, hy);
+          ctx.restore();
+        }
+
+        drawAxisLine(radA, '#ef4444', 'a', 'dirA');
+        drawAxisLine(radB, '#2563eb', 'b', 'dirB');
+
+        if (res.valid && state.showPara2) {
+          const pa = toCanvas(origin, res.vecA.x, res.vecA.y);
+          const pb = toCanvas(origin, res.vecB.x, res.vecB.y);
+
+          if (state.decompStep >= 2) {
+            drawDashedLine(pf.x, pf.y, pa.x, pa.y, '#93c5fd');
+            drawDashedLine(pf.x, pf.y, pb.x, pb.y, '#fca5a5');
+          }
+          if (state.decompStep >= 3) {
+            ctx.save();
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath(); ctx.arc(pa.x, pa.y, 4.5, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#2563eb';
+            ctx.beginPath(); ctx.arc(pb.x, pb.y, 4.5, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          }
+          if (state.decompStep >= 4) {
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(origin.x, origin.y);
+            ctx.lineTo(pa.x, pa.y);
+            ctx.lineTo(pf.x, pf.y);
+            ctx.lineTo(pb.x, pb.y);
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(59, 130, 246, 0.06)';
+            ctx.fill();
+            ctx.restore();
+
+            drawArrow(origin.x, origin.y, pa.x, pa.y, '#ef4444', 3.2, `分力 Fₐ (${Math.abs(res.fa).toFixed(1)} N)`, false, false);
+            drawArrow(origin.x, origin.y, pb.x, pb.y, '#2563eb', 3.2, `分力 F_b (${Math.abs(res.fb).toFixed(1)} N)`, false, false);
+          }
+        } else if (!res.valid) {
+          ctx.save();
+          ctx.font = '700 13px "BIZ UDPGothic", "Meiryo", sans-serif';
+          ctx.fillStyle = '#dc2626';
+          ctx.textAlign = 'center';
+          ctx.fillText('方向aと方向bが平行なため分解できません', origin.x, 36);
+          ctx.restore();
+        }
+
+        drawArrow(origin.x, origin.y, pf.x, pf.y, '#059669', 4.2, `もとの力 (${state.fd.mag.toFixed(1)} N)`, true, state.dragging === 'fd' || state.hovering === 'fd');
+        drawPointO(origin.x, origin.y);
+      }
+
+      function drawSlope() {
+        const w = state.width;
+        const h = state.height;
+        const theta = deg2rad(state.slopeAngle);
+
+        const baseRightX = w * 0.84;
+        const baseY = h * 0.84;
+        const rampBaseLen = Math.min(w * 0.68, 520);
+        const rampHeight = Math.min(h * 0.66, rampBaseLen * Math.tan(theta));
+        const actualBaseLen = rampHeight / Math.tan(theta);
+        const topX = baseRightX - actualBaseLen;
+        const topY = baseY - rampHeight;
+
+        ctx.save();
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.06, baseY);
+        ctx.lineTo(w * 0.94, baseY);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(topX, topY);
+        ctx.lineTo(baseRightX, baseY);
+        ctx.lineTo(topX, baseY);
+        ctx.closePath();
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fill();
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(baseRightX, baseY, 44, Math.PI, Math.PI + theta, false);
+        ctx.strokeStyle = '#2563eb';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.font = '700 12px "BIZ UDPGothic", "Meiryo", sans-serif';
+        ctx.fillStyle = '#1d4ed8';
+        ctx.fillText(`${state.slopeAngle}°`, baseRightX - 72, baseY - 12);
+
+        const slopeLen = Math.hypot(baseRightX - topX, baseY - topY);
+        const t = 0.34 + state.cartPos * 0.48;
+        const ux = (baseRightX - topX) / slopeLen;
+        const uy = (baseY - topY) / slopeLen;
+        const nx = uy;
+        const ny = -ux;
+
+        const contactX = topX + ux * slopeLen * t;
+        const contactY = topY + uy * slopeLen * t;
+
+        const cartW = 64;
+        const cartH = 32;
+        const centerX = contactX + nx * (cartH / 2 + 4);
+        const centerY = contactY + ny * (cartH / 2 + 4);
+
+        if (state.showSpring && !state.cartAnimating && state.cartPos === 0) {
+          const hookX = centerX - ux * (cartW / 2);
+          const hookY = centerY - uy * (cartW / 2);
+          const scaleEndX = hookX - ux * 78;
+          const scaleEndY = hookY - uy * 78;
+
+          ctx.save();
+          ctx.strokeStyle = '#475569';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(hookX, hookY);
+          ctx.lineTo(hookX - ux * 22, hookY - uy * 22);
+          ctx.stroke();
+
+          ctx.translate(hookX - ux * 22, hookY - uy * 22);
+          ctx.rotate(theta);
+          ctx.fillStyle = '#f8fafc';
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(-58, -10, 58, 20, 4);
+          ctx.fill();
+          ctx.stroke();
+          const fParallel = state.weight * Math.sin(theta);
+          ctx.fillStyle = '#ef4444';
+          ctx.fillRect(-16 - Math.min(34, fParallel * 3.5), -6, 4, 12);
+          ctx.restore();
+
+          ctx.save();
+          ctx.font = '700 11px "BIZ UDPGothic", "Meiryo", sans-serif';
+          ctx.fillStyle = '#334155';
+          ctx.fillText(`ばねばかり: ${fParallel.toFixed(2)} N`, scaleEndX - 24, scaleEndY - 14);
+          ctx.restore();
+        }
+
+        ctx.save();
+        ctx.translate(centerX, centerY);
+        ctx.rotate(theta);
+        ctx.fillStyle = '#fef3c7';
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(-cartW / 2, -cartH / 2, cartW, cartH, 6);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#334155';
+        ctx.beginPath();
+        ctx.arc(-cartW * 0.28, cartH / 2 + 1, 5, 0, Math.PI * 2);
+        ctx.arc(cartW * 0.28, cartH / 2 + 1, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        const pxPerN = Math.min(26, Math.max(16, state.height / 24));
+        const W = state.weight;
+        const Fpar = W * Math.sin(theta);
+        const Fperp = W * Math.cos(theta);
+
+        const tipW = { x: centerX, y: centerY + W * pxPerN };
+        const tipPar = { x: centerX + ux * Fpar * pxPerN, y: centerY + uy * Fpar * pxPerN };
+        const tipPerp = { x: centerX - nx * Fperp * pxPerN, y: centerY - ny * Fperp * pxPerN };
+        const tipNorm = { x: centerX + nx * Fperp * pxPerN, y: centerY + ny * Fperp * pxPerN };
+
+        drawDashedLine(tipW.x, tipW.y, tipPar.x, tipPar.y, '#94a3b8');
+        drawDashedLine(tipW.x, tipW.y, tipPerp.x, tipPerp.y, '#94a3b8');
+
+        if (state.showNormal) {
+          drawArrow(centerX, centerY, tipNorm.x, tipNorm.y, '#8b5cf6', 3, `垂直抗力 ${Fperp.toFixed(1)} N`, false, false);
+        }
+        drawArrow(centerX, centerY, tipPar.x, tipPar.y, '#ef4444', 3.5, `平行な分力 ${Fpar.toFixed(1)} N`, false, false);
+        drawArrow(centerX, centerY, tipPerp.x, tipPerp.y, '#2563eb', 3.5, `垂直な分力 ${Fperp.toFixed(1)} N`, false, false);
+        drawArrow(centerX, centerY, tipW.x, tipW.y, '#059669', 4, `重力 ${W.toFixed(1)} N`, false, false);
+
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, 4, 0, Math.PI * 2);
+        ctx.fillStyle = '#0f172a';
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function draw() {
+        ctx.save();
+        ctx.scale(state.dpr, state.dpr);
+        ctx.clearRect(0, 0, state.width, state.height);
+
+        if (state.mode === 'combine') drawCombine();
+        else if (state.mode === 'decompose') drawDecompose();
+        else drawSlope();
+
+        ctx.restore();
+      }
+
+      function updateUI() {
+        if (state.mode === 'combine') {
+          valF1.textContent = `${state.f1.mag.toFixed(1)} N (${state.f1.ang}°)`;
+          valF2.textContent = `${state.f2.mag.toFixed(1)} N (${state.f2.ang}°)`;
+          sliderF1Mag.value = state.f1.mag;
+          sliderF1Ang.value = state.f1.ang;
+          sliderF2Mag.value = state.f2.mag;
+          sliderF2Ang.value = state.f2.ang;
+
+          const v1 = vecFromPolar(state.f1.mag, state.f1.ang);
+          const v2 = vecFromPolar(state.f2.mag, state.f2.ang);
+          const rx = v1.x + v2.x, ry = v1.y + v2.y;
+          const magR = Math.hypot(rx, ry);
+          const angR = magR > 0.05 ? normalizeDeg(rad2deg(Math.atan2(ry, rx))) : 0;
+          const diff = Math.round(angleDiff(state.f1.ang, state.f2.ang));
+
+          readoutGrid.innerHTML = `
+            <div class="ro-box ro-emerald ro-span2">
+              <div class="ro-label">合力（F）の大きさ・向き</div>
+              <div class="ro-val">${magR.toFixed(2)} N <span class="ro-sub">（向き ${angR}°）</span></div>
+            </div>
+            <div class="ro-box">
+              <div class="ro-label">2力のなす角</div>
+              <div class="ro-val">${diff}°</div>
+            </div>
+            <div class="ro-box">
+              <div class="ro-label">単純な和 / 差</div>
+              <div class="ro-val" style="font-size:14px;">${(state.f1.mag + state.f2.mag).toFixed(1)} N / ${Math.abs(state.f1.mag - state.f2.mag).toFixed(1)} N</div>
+            </div>
+          `;
+
+          if (diff === 0) {
+            insightText.textContent = `2つの力が同じ向き（0°）にはたらくと、合力は単純な足し算（${state.f1.mag.toFixed(1)} + ${state.f2.mag.toFixed(1)} = ${magR.toFixed(1)} N）になり、最大になります。`;
+          } else if (diff === 180) {
+            if (magR < 0.05) {
+              insightText.textContent = '大きさが等しく反対向き（180°）の2力は打ち消し合い、合力は 0 N（つり合い）になります。';
+            } else {
+              insightText.textContent = `反対向き（180°）にはたらくと、合力は引き算（|${state.f1.mag.toFixed(1)} - ${state.f2.mag.toFixed(1)}| = ${magR.toFixed(1)} N）になり、大きい方の向きになります。`;
+            }
+          } else if (diff === 90) {
+            insightText.textContent = `2力の角度が90°のとき、平行四辺形は長方形になり、三平方の定理 √(${state.f1.mag.toFixed(1)}² + ${state.f2.mag.toFixed(1)}²) = ${magR.toFixed(2)} N が成り立ちます。`;
+          } else {
+            insightText.textContent = `角度がついた2力の合力は、2力を2辺とする「平行四辺形の対角線」で表されます。2力のなす角が広いほど合力は小さくなります。`;
+          }
+        } else if (state.mode === 'decompose') {
+          valFd.textContent = `${state.fd.mag.toFixed(1)} N (${state.fd.ang}°)`;
+          valAngA.textContent = `${state.angA}°`;
+          valAngB.textContent = `${state.angB}°`;
+          sliderFdMag.value = state.fd.mag;
+          sliderFdAng.value = state.fd.ang;
+          sliderAngA.value = state.angA;
+          sliderAngB.value = state.angB;
+
+          const res = computeDecomposition();
+          const spread = Math.round(angleDiff(state.angA, state.angB));
+          readoutGrid.innerHTML = `
+            <div class="ro-box ro-red">
+              <div class="ro-label">分力 Fₐ</div>
+              <div class="ro-val">${res.valid ? Math.abs(res.fa).toFixed(2) + ' N' : '---'}</div>
+            </div>
+            <div class="ro-box ro-blue">
+              <div class="ro-label">分力 F_b</div>
+              <div class="ro-val">${res.valid ? Math.abs(res.fb).toFixed(2) + ' N' : '---'}</div>
+            </div>
+            <div class="ro-box">
+              <div class="ro-label">もとの力 F</div>
+              <div class="ro-val">${state.fd.mag.toFixed(1)} N</div>
+            </div>
+            <div class="ro-box">
+              <div class="ro-label">2方向の角度</div>
+              <div class="ro-val">${spread}°</div>
+            </div>
+          `;
+
+          if (!res.valid) {
+            insightText.textContent = '2つの方向が平行（0°または180°）だと平行四辺形が作れないため、力を分解できません。';
+          } else if (spread >= 120) {
+            insightText.textContent = `2方向のなす角が ${spread}° と広いため、それぞれの分力がもとの力（${state.fd.mag.toFixed(1)} N）より大きくなっています。2本のひもで荷物を広く持って支えるほど強い力が必要です。`;
+          } else {
+            insightText.textContent = '1つの力を対角線とし、分解したい2方向に平行な線を引いて平行四辺形を作ると、2辺がそれぞれの分力になります。';
+          }
+        } else {
+          valSlopeAng.textContent = `${state.slopeAngle}°`;
+          valSlopeW.textContent = `${state.weight.toFixed(1)} N`;
+          sliderSlopeAng.value = state.slopeAngle;
+          sliderSlopeW.value = state.weight;
+
+          const theta = deg2rad(state.slopeAngle);
+          const fPar = state.weight * Math.sin(theta);
+          const fPerp = state.weight * Math.cos(theta);
+
+          readoutGrid.innerHTML = `
+            <div class="ro-box ro-red">
+              <div class="ro-label">斜面に平行な分力</div>
+              <div class="ro-val">${fPar.toFixed(2)} N</div>
+            </div>
+            <div class="ro-box ro-blue">
+              <div class="ro-label">斜面に垂直な分力</div>
+              <div class="ro-val">${fPerp.toFixed(2)} N</div>
+            </div>
+            <div class="ro-box ro-emerald">
+              <div class="ro-label">重力（W）</div>
+              <div class="ro-val" style="font-size:16px;">${state.weight.toFixed(1)} N</div>
+            </div>
+            <div class="ro-box ro-purple">
+              <div class="ro-label">垂直抗力（N）</div>
+              <div class="ro-val" style="font-size:16px;">${fPerp.toFixed(2)} N</div>
+            </div>
+          `;
+
+          if (state.slopeAngle === 30) {
+            insightText.textContent = `斜面の角度が30°のとき、斜面に平行な分力は重力のちょうど半分（${fPar.toFixed(2)} N）になります。垂直な分力は斜面からの垂直抗力とつり合います。`;
+          } else {
+            insightText.textContent = `斜面の角度が急になるほど「斜面に平行な分力（${fPar.toFixed(2)} N）」が大きくなり、台車が滑り落ちる勢いが強くなります。`;
+          }
+        }
+      }
+
+      function getCanvasPos(e) {
+        const rect = canvas.getBoundingClientRect();
+        return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      }
+
+      function hitTest(px, py) {
+        const origin = getOrigin();
+        const hitR = 20;
+
+        if (state.mode === 'combine') {
+          const v1 = vecFromPolar(state.f1.mag, state.f1.ang);
+          const v2 = vecFromPolar(state.f2.mag, state.f2.ang);
+          const p1 = toCanvas(origin, v1.x, v1.y);
+          const p2 = toCanvas(origin, v2.x, v2.y);
+          if (Math.hypot(px - p1.x, py - p1.y) < hitR) return 'f1';
+          if (Math.hypot(px - p2.x, py - p2.y) < hitR) return 'f2';
+        } else if (state.mode === 'decompose') {
+          const vf = vecFromPolar(state.fd.mag, state.fd.ang);
+          const pf = toCanvas(origin, vf.x, vf.y);
+          if (Math.hypot(px - pf.x, py - pf.y) < hitR) return 'fd';
+
+          const ha = toCanvas(origin, 6.2 * Math.cos(deg2rad(state.angA)), 6.2 * Math.sin(deg2rad(state.angA)));
+          const hb = toCanvas(origin, 6.2 * Math.cos(deg2rad(state.angB)), 6.2 * Math.sin(deg2rad(state.angB)));
+          if (Math.hypot(px - ha.x, py - ha.y) < hitR) return 'dirA';
+          if (Math.hypot(px - hb.x, py - hb.y) < hitR) return 'dirB';
+        }
+        return null;
+      }
+
+      canvas.addEventListener('pointerdown', (e) => {
+        const pos = getCanvasPos(e);
+        const target = hitTest(pos.x, pos.y);
+        if (target) {
+          state.dragging = target;
+          canvas.setPointerCapture(e.pointerId);
+          canvas.style.cursor = 'grabbing';
+          draw();
+        }
+      });
+
+      canvas.addEventListener('pointermove', (e) => {
+        const pos = getCanvasPos(e);
+        if (!state.dragging) {
+          const h = hitTest(pos.x, pos.y);
+          if (h !== state.hovering) {
+            state.hovering = h;
+            canvas.style.cursor = h ? 'grab' : 'default';
+            draw();
+          }
+          return;
+        }
+
+        const origin = getOrigin();
+        const m = toMath(origin, pos.x, pos.y);
+        let mag = Math.hypot(m.x, m.y);
+        let ang = rad2deg(Math.atan2(m.y, m.x));
+
+        if (state.snap) {
+          mag = Math.round(mag * 2) / 2;
+          ang = Math.round(ang / 5) * 5;
+        }
+        mag = Math.max(1, Math.min(8, mag));
+        ang = normalizeDeg(ang);
+
+        if (state.dragging === 'f1') { state.f1.mag = mag; state.f1.ang = ang; }
+        else if (state.dragging === 'f2') { state.f2.mag = mag; state.f2.ang = ang; }
+        else if (state.dragging === 'fd') { state.fd.mag = mag; state.fd.ang = ang; }
+        else if (state.dragging === 'dirA') { state.angA = ang; }
+        else if (state.dragging === 'dirB') { state.angB = ang; }
+
+        updateUI();
+        draw();
+      });
+
+      function endDrag() {
+        if (state.dragging) {
+          state.dragging = null;
+          canvas.style.cursor = 'default';
+          draw();
+        }
+      }
+      canvas.addEventListener('pointerup', endDrag);
+      canvas.addEventListener('pointercancel', endDrag);
+
+      function setMode(mode) {
+        state.mode = mode;
+        state.cartAnimating = false;
+        if (animFrameId) cancelAnimationFrame(animFrameId);
+
+        [tabCombine, tabDecompose, tabSlope].forEach((b) => b.classList.remove('active'));
+        controlsCombine.classList.add('hidden');
+        controlsDecompose.classList.add('hidden');
+        controlsSlope.classList.add('hidden');
+
+        if (mode === 'combine') {
+          tabCombine.classList.add('active');
+          controlsCombine.classList.remove('hidden');
+          canvasHint.innerHTML = '<span class="dot dot-blue"></span><span>赤い矢印（力1）と青い矢印（力2）の先端をドラッグできます</span>';
+        } else if (mode === 'decompose') {
+          tabDecompose.classList.add('active');
+          controlsDecompose.classList.remove('hidden');
+          canvasHint.innerHTML = '<span class="dot dot-emerald"></span><span>緑の矢印（もとの力）や、a・bの丸ハンドルをドラッグできます</span>';
+        } else {
+          tabSlope.classList.add('active');
+          controlsSlope.classList.remove('hidden');
+          canvasHint.innerHTML = '<span class="dot dot-amber"></span><span>スライダーで斜面の角度や重力を変えて、分力の変化を観察しよう</span>';
+        }
+
+        updateUI();
+        draw();
+      }
+
+      tabCombine.addEventListener('click', () => setMode('combine'));
+      tabDecompose.addEventListener('click', () => setMode('decompose'));
+      tabSlope.addEventListener('click', () => setMode('slope'));
+
+      toggleGrid.addEventListener('change', (e) => { state.showGrid = e.target.checked; draw(); });
+      toggleSnap.addEventListener('change', (e) => { state.snap = e.target.checked; });
+      btnReset.addEventListener('click', () => {
+        if (state.mode === 'combine') {
+          state.f1 = { mag: 4.0, ang: 0 };
+          state.f2 = { mag: 3.0, ang: 90 };
+        } else if (state.mode === 'decompose') {
+          state.fd = { mag: 5.0, ang: 90 };
+          state.angA = 60;
+          state.angB = 120;
+          state.decompStep = 4;
+          updateStepButtons();
+        } else {
+          state.slopeAngle = 30;
+          state.weight = 6.0;
+          state.cartAnimating = false;
+          state.cartPos = 0;
+          state.cartVel = 0;
+        }
+        updateUI();
+        draw();
+      });
+
+      sliderF1Mag.addEventListener('input', (e) => { state.f1.mag = parseFloat(e.target.value); updateUI(); draw(); });
+      sliderF1Ang.addEventListener('input', (e) => { state.f1.ang = parseInt(e.target.value, 10); updateUI(); draw(); });
+      sliderF2Mag.addEventListener('input', (e) => { state.f2.mag = parseFloat(e.target.value); updateUI(); draw(); });
+      sliderF2Ang.addEventListener('input', (e) => { state.f2.ang = parseInt(e.target.value, 10); updateUI(); draw(); });
+      chkPara1.addEventListener('change', (e) => { state.showPara1 = e.target.checked; draw(); });
+
+      document.querySelectorAll('.preset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const p = btn.dataset.preset;
+          if (p === 'same') { state.f1 = { mag: 3.0, ang: 0 }; state.f2 = { mag: 4.0, ang: 0 }; }
+          else if (p === 'opposite') { state.f1 = { mag: 5.0, ang: 0 }; state.f2 = { mag: 2.0, ang: 180 }; }
+          else if (p === 'right') { state.f1 = { mag: 4.0, ang: 0 }; state.f2 = { mag: 3.0, ang: 90 }; }
+          else if (p === 'eq120') { state.f1 = { mag: 5.0, ang: 30 }; state.f2 = { mag: 5.0, ang: 150 }; }
+          else if (p === 'balance') { state.f1 = { mag: 4.0, ang: 0 }; state.f2 = { mag: 4.0, ang: 180 }; }
+          updateUI();
+          draw();
+        });
+      });
+
+      sliderFdMag.addEventListener('input', (e) => { state.fd.mag = parseFloat(e.target.value); updateUI(); draw(); });
+      sliderFdAng.addEventListener('input', (e) => { state.fd.ang = parseInt(e.target.value, 10); updateUI(); draw(); });
+      sliderAngA.addEventListener('input', (e) => { state.angA = parseInt(e.target.value, 10); updateUI(); draw(); });
+      sliderAngB.addEventListener('input', (e) => { state.angB = parseInt(e.target.value, 10); updateUI(); draw(); });
+      chkPara2.addEventListener('change', (e) => { state.showPara2 = e.target.checked; draw(); });
+
+      function updateStepButtons() {
+        const labels = { 1: '1. 2方向を決める', 2: '2. 平行な補助線を引く', 3: '3. 交点をとる', 4: 'すべて表示' };
+        stepLabel.textContent = labels[state.decompStep];
+        document.querySelectorAll('.step-btn').forEach((b) => {
+          const s = parseInt(b.dataset.step, 10);
+          b.classList.toggle('step-active', s === state.decompStep);
+        });
+      }
+
+      document.querySelectorAll('.step-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.decompStep = parseInt(btn.dataset.step, 10);
+          updateStepButtons();
+          draw();
+        });
+      });
+
+      document.querySelectorAll('.dpreset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const p = btn.dataset.dpreset;
+          state.fd = { mag: 5.0, ang: 90 };
+          if (p === 'ortho') { state.angA = 45; state.angB = 135; }
+          else if (p === 'narrow') { state.angA = 70; state.angB = 110; }
+          else if (p === 'wide120') { state.angA = 30; state.angB = 150; }
+          else if (p === 'wide150') { state.angA = 15; state.angB = 165; }
+          state.decompStep = 4;
+          updateStepButtons();
+          updateUI();
+          draw();
+        });
+      });
+
+      sliderSlopeAng.addEventListener('input', (e) => {
+        state.slopeAngle = parseInt(e.target.value, 10);
+        state.cartAnimating = false;
+        state.cartPos = 0;
+        state.cartVel = 0;
+        updateUI();
+        draw();
+      });
+      sliderSlopeW.addEventListener('input', (e) => { state.weight = parseFloat(e.target.value); updateUI(); draw(); });
+      chkNormal.addEventListener('change', (e) => { state.showNormal = e.target.checked; draw(); });
+      chkSpring.addEventListener('change', (e) => { state.showSpring = e.target.checked; draw(); });
+
+      document.querySelectorAll('.spreset-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.slopeAngle = parseInt(btn.dataset.spreset, 10);
+          state.cartAnimating = false;
+          state.cartPos = 0;
+          state.cartVel = 0;
+          updateUI();
+          draw();
+        });
+      });
+
+      function stepCart(timestamp) {
+        if (!state.cartAnimating) return;
+        const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+        lastTime = timestamp;
+        const accel = 1.6 * Math.sin(deg2rad(state.slopeAngle));
+        state.cartVel += accel * dt;
+        state.cartPos += state.cartVel * dt;
+        if (state.cartPos >= 1) {
+          state.cartPos = 1;
+          state.cartAnimating = false;
+          draw();
+          return;
+        }
+        draw();
+        animFrameId = requestAnimationFrame(stepCart);
+      }
+
+      btnReleaseCart.addEventListener('click', () => {
+        if (animFrameId) cancelAnimationFrame(animFrameId);
+        state.cartPos = 0;
+        state.cartVel = 0;
+        state.cartAnimating = true;
+        lastTime = performance.now();
+        animFrameId = requestAnimationFrame(stepCart);
+      });
+
+      btnResetCart.addEventListener('click', () => {
+        if (animFrameId) cancelAnimationFrame(animFrameId);
+        state.cartAnimating = false;
+        state.cartPos = 0;
+        state.cartVel = 0;
+        draw();
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+      window.addEventListener('load', () => { resizeCanvas(); updateUI(); });
+      resizeCanvas();
+      updateUI();
+    })();
+  </script>
+</body>
+</html>
